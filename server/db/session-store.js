@@ -37,4 +37,9 @@ function saveTurn(session, role, content) {
   session.conversationHistory.push({ role, content });
 }
 
-module.exports = { getOrCreateSession, saveTurn };
+// Look a session up without creating one (used to scope /api/cost).
+function findSession(sessionId, userId) {
+  return sessions.get(`${userId}:${sessionId}`) || null;
+}
+
+module.exports = { getOrCreateSession, saveTurn, findSession };

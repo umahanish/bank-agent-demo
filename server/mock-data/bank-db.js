@@ -46,6 +46,14 @@ const users = {
       { date: "2026-08-09", desc: "Netflix", amount: -649 }
     ],
     address: "44 Park Street, Kolkata, 700016"
+  },
+  meera: {
+    userId: "s1",
+    name: "Meera",
+    // Back-office staff: the only role that can approve or reject queued
+    // requests (POST /api/approvals/:id/decision). No bank account here.
+    role: "staff",
+    permissions: []
   }
 };
 

@@ -37,6 +37,9 @@ npm install
 cp .env.example .env
 # edit .env and paste your key from https://console.anthropic.com
 npm start
+
+# optional: offline tests, no API key needed
+npm test
 ```
 
 Open **http://localhost:3000**, pick **John** or **Sanjay**, and chat. Try:
@@ -57,7 +60,12 @@ Open **http://localhost:3000**, pick **John** or **Sanjay**, and chat. Try:
 - *"Can you increase my credit card limit to 500000, my card number is 1111
   2222 3333 44444"* → PII detector catches the card number and routes that
   turn to the **self-hosted** stub instead of the third-party LLM (hybrid
-  strategy) — watch the terminal / trace to see the routing decision.
+  strategy) — watch the terminal / trace to see the routing decision. The
+  whole turn, including the routing step, stays on the self-hosted path, so
+  the card number never reaches the third-party model.
+- Ask *"Show my last 5 transactions"*, then *"Which of those was the
+  biggest?"* → the follow-up works because the last few turns of the session
+  (with PII redacted) are sent to the model along with the new message.
 
 ## Where each checklist item lives
 
@@ -268,13 +276,20 @@ matter) changes.
 ## Human-in-the-loop approvals
 
 When a request needs manual sign-off, it's written to an in-memory queue
-instead of executed synchronously:
+instead of executed synchronously. Only **staff** can decide a request, and
+nobody can decide their own. The demo has one staff user, **meera**, who
+logs in through the API (she has no bank account, so she isn't in the chat
+dropdown):
 
 ```bash
-# See what's pending
+# Log in as staff
+curl -X POST http://localhost:3000/api/auth/login \
+  -H "Content-Type: application/json" -d '{"username": "meera"}'
+
+# See what's pending (staff see every request, a customer sees only their own)
 curl http://localhost:3000/api/approvals -H "Authorization: Bearer <token>"
 
-# Approve or reject
+# Approve or reject (staff token only; the decision is recorded as decidedBy)
 curl -X POST http://localhost:3000/api/approvals/<approvalId>/decision \
   -H "Authorization: Bearer <token>" -H "Content-Type: application/json" \
   -d '{"approve": true}'
@@ -293,6 +308,9 @@ block — at:
 ```
 GET /api/trace/:requestId
 ```
+
+A customer can only read their own traces and cost; staff can read all of
+them. Anyone else gets a 404, so request ids can't be probed.
 
 ## What's simplified for the demo (and how to harden it for real use)
 

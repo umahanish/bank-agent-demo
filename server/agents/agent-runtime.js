@@ -121,7 +121,8 @@ async function runSubAgent({
           sessionId,
           toolName: block.name,
           input: block.input,
-          agentName
+          agentName,
+          mcpServerName: nameOf(mcpServer)
         });
         tracer.log(`${agentName}.approval_enqueued`, { approvalId: job.approvalId, reason: auth.reason });
         toolResults.push({

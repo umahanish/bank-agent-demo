@@ -11,7 +11,10 @@
 
 const PII_PATTERNS = [
   { name: "card_number", regex: /\b(?:\d[ -]?){13,19}\b/g },
-  { name: "otp_like", regex: /\b\d{6}\b/g }
+  // An OTP only counts when a word like "OTP" or "code" sits next to the
+  // digits. A bare /\b\d{6}\b/ also matched amounts such as 500000 or
+  // 150000, which sent ordinary credit-limit requests to the self-hosted stub.
+  { name: "otp_like", regex: /\b(?:otp|one[- ]time (?:pass)?code|verification code|pin)\b\D{0,15}\d{4,8}\b/gi }
 ];
 
 function detectAndRedact(text) {
@@ -20,6 +23,7 @@ function detectAndRedact(text) {
   const piiFound = [];
 
   for (const { name, regex } of PII_PATTERNS) {
+    regex.lastIndex = 0;
     redactedText = redactedText.replace(regex, match => {
       piiFound.push({ type: name, sample: maskMiddle(match) });
       return `[REDACTED_${name.toUpperCase()}]`;
@@ -34,4 +38,4 @@ function maskMiddle(value) {
   return `${digits.slice(0, 2)}••••••${digits.slice(-2)}`;
 }
 
-module.exports = { detectAndRedact };
+module.exports = { detectAndRedact, PII_PATTERNS };
