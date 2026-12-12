@@ -38,13 +38,14 @@ function get(approvalId) {
 
 // resolver(job) is called with the side effect to run once approved —
 // e.g. actually writing the new credit limit via the Service MCP server.
-async function decide(approvalId, approve, resolver) {
+async function decide(approvalId, approve, resolver, decidedBy = null) {
   const job = queue.get(approvalId);
   if (!job) return null;
   if (job.status !== "pending") return job;
 
   job.status = approve ? "approved" : "rejected";
   job.decidedAt = new Date().toISOString();
+  job.decidedBy = decidedBy;
 
   if (approve && resolver) {
     job.result = await resolver(job);
